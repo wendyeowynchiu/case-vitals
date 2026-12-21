@@ -137,3 +137,9 @@ def test_deadline_changes_are_remembered(client, tmp_path):
         s.delete(s.get(store.KV, "due_hist"))
         s.commit()
     assert client.get("/api/bootstrap").json()["dueHist"] == boot["dueHist"]
+
+
+def test_static_files_are_revalidated(client):
+    r = client.get("/static/app.js")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-cache"

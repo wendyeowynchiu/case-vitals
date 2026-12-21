@@ -22,6 +22,16 @@ app = FastAPI(title="case-vitals")
 app.add_middleware(SessionMiddleware, secret_key=os.environ.get("SECRET_KEY", "dev-only-change-me"),
                    max_age=60 * 60 * 24 * 14, same_site="lax", https_only=os.environ.get("HTTPS_ONLY") == "1")
 app.mount("/static", StaticFiles(directory=FRONT), name="static")
+
+
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    # Without this, browsers keep an old app.js for a while after a deploy.
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 store.init()
 auth.ensure_admin()
 progress = {"running": False, "done": 0, "seen": 0, "total": 0, "error": ""}
